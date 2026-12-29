@@ -1,5 +1,9 @@
 import { T } from './formattedString';
+import { SpannedString } from './SpannedString';
 import { wrapSpannedStringByWord } from './wrapSpannedStringByWord';
+
+const LONE_SURROGATE_REGEX =
+    /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
 function wrapString(string: string, width: number): string[] {
     return Array.from(
@@ -124,8 +128,7 @@ test('wide characters', () => {
         リジ
         ナル
         のソ
-        ース
-        "
+        ース"
     `);
 });
 
@@ -139,4 +142,51 @@ test('off-by-one', () => {
         '              "url": "https://homebrew.bintray.com/bottles/go-1.14.2_1.c',
         'atalina.bottle.tar.gz",',
     ]);
+});
+
+test('emoji surrogate pairs are not split and use full width', () => {
+    const input = '😀'.repeat(30) + 'END';
+    const lines = wrapString(input, 51);
+    expect(lines).toEqual(['😀'.repeat(25), '😀'.repeat(5) + 'END']);
+    expect(lines.join('')).toEqual(input);
+    for (const line of lines) {
+        expect(line).not.toEqual('');
+        expect(line).not.toContain('\uFFFD');
+        expect(line).not.toMatch(LONE_SURROGATE_REGEX);
+    }
+});
+
+test('double-width CJK characters do not add a trailing empty row', () => {
+    const input = '中'.repeat(30) + 'END';
+    const lines = wrapString(input, 51);
+    expect(lines).toEqual(['中'.repeat(25), '中'.repeat(5) + 'END']);
+    expect(lines.join('')).toEqual(input);
+    for (const line of lines) {
+        expect(line).not.toEqual('');
+    }
+});
+
+test('mixed spaces and emoji preserve word boundaries and UTF-16 offsets', () => {
+    const input = 'a 😀😀 b 😀😀 c';
+    const wrapped = Array.from(
+        wrapSpannedStringByWord(T().appendString(input), 8)
+    );
+    expect(wrapped.map((line) => line.getString()).join('')).toEqual(input);
+    for (const line of wrapped) {
+        expect(line.getString()).not.toMatch(LONE_SURROGATE_REGEX);
+        expect(line.getWidth()).toBeLessThanOrEqual(8);
+    }
+});
+
+test('preserves spans across wrapped astral characters', () => {
+    const input = '😀'.repeat(6);
+    const spanned = SpannedString.create<string>().appendString(input, 'bold');
+    const lines = Array.from(wrapSpannedStringByWord(spanned, 6));
+    expect(lines.map((line) => line.getString())).toEqual(['😀😀😀', '😀😀😀']);
+    for (const line of lines) {
+        expect(line.getString()).not.toMatch(LONE_SURROGATE_REGEX);
+        expect(Array.from(line.iterSubstrings())).toEqual([
+            ['😀😀😀', ['bold']],
+        ]);
+    }
 });

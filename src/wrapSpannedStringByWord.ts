@@ -15,12 +15,26 @@ function getLineBreaksForString(
     charWidths: number[],
     width: number
 ): number[] {
+    const codePoints: string[] = [];
+    const offsets: number[] = [];
+    let utf16Index = 0;
+    for (const char of string) {
+        codePoints.push(char);
+        offsets.push(utf16Index);
+        utf16Index += char.length;
+    }
+    offsets.push(utf16Index);
+
+    if (codePoints.length === 0) {
+        return [];
+    }
+
     const lineBreaks: number[] = [];
     let budget = width;
     let curLineEnd = 0;
 
     function flushLine() {
-        lineBreaks.push(curLineEnd);
+        lineBreaks.push(offsets[curLineEnd]);
         budget = width;
     }
 
@@ -59,11 +73,11 @@ function getLineBreaksForString(
 
     let prevIndex = 0;
     let curIndex = 1;
-    let prevIsSpace = SPACE_REGEX.test(string[prevIndex]);
+    let prevIsSpace = SPACE_REGEX.test(codePoints[0]);
 
     // Add one word at a time
-    while (curIndex < string.length) {
-        const isSpace = SPACE_REGEX.test(string[curIndex]);
+    while (curIndex < codePoints.length) {
+        const isSpace = SPACE_REGEX.test(codePoints[curIndex]);
         if (isSpace) {
             pushWord(prevIndex, curIndex);
             prevIndex = curIndex;
@@ -103,7 +117,7 @@ export function* wrapSpannedStringByWord<T>(
         yield spannedString.slice(prevLineBreak, lineBreak);
         prevLineBreak = lineBreak;
     }
-    if (prevLineBreak < stringWidth - 1) {
+    if (prevLineBreak < string.length) {
         yield spannedString.slice(prevLineBreak);
     }
 }
