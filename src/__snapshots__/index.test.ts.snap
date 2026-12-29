@@ -563,7 +563,6 @@ exports[`splitWithWrapping commit with double-spaced characters 1`] = `
 @@ -4 +4 @@                                                                                                                                                                                                                                     
     4  - このリポジトリは、MS-DOS v1.25 及び MS-DOS v2.0                                                                    4  + このリポジトリは、MS-DOS 及び MS-DOS v2.0                                                                      
          のオリジナルのソースコード及びコンパイルされたバイナリを含んでいます。                                                  のオリジナルのソースコード及びコンパイルされたバイナリを含んでいます。                                         
-                                                                                                                                                                                                                                                
     4                                                                                                                       5                                                                                                                   
 "
 `;
